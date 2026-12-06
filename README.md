@@ -1,219 +1,126 @@
 # Customer Churn Prediction and Retention Intelligence System
 
-An end-to-end Data Science and Machine Learning project integrating SQL Server, Python, and Power BI to analyze telecommunications customer churn and support data-driven customer retention strategies.
+An end-to-end **retrospective** customer churn classification and business intelligence project using SQL Server, Python, scikit-learn, and Power BI.
 
-## 1. Project Overview
+> **Project status:** Data engineering, ML evaluation, and SQL reporting integration are complete and validated. Power BI development is the next phase. The model is **not** a prospectively validated churn forecasting system.
 
-Customer churn represents a major challenge for telecommunications companies, directly affecting revenue, customer lifetime value, and retention costs.
+## Project overview
 
-This project develops a reproducible analytical workflow that combines data engineering, exploratory data analysis, retrospective classification experiments, and business intelligence.
+This portfolio project demonstrates an auditable analytical workflow: validated source ingestion, feature assessment, stratified model evaluation, threshold optimization, data-quality controls, and reporting-ready SQL tables. The historical data comes from the **Maven Analytics Telecom Customer Churn** dataset. Customer-level data and local credentials are not included in the repository.
 
-The long-term goal is to support customer retention decisions through interpretable analysis. The current dataset does not support a validated claim of forecasting future customer churn.
+## Source dataset and modeling scope
 
-## 2. Project Objectives
+| Population | Rows | Notes |
+|---|---:|---|
+| Original telecom customers | 7,043 | Stayed 4,720; Churned 1,869; Joined 454 |
+| Modeling population | 6,589 | Stayed and Churned only |
+| Training | 5,271 | Hyperparameter and threshold selection, interpretation |
+| Held-out Testing | 1,318 | One final independent retrospective classification evaluation |
 
-- Build a reproducible data engineering pipeline.
-- Validate source data integrity and consistency.
-- Analyze customer characteristics and observed churn patterns.
-- Define a documented modeling population and feature policy.
-- Develop and evaluate machine learning classification models.
-- Identify factors associated with customer churn.
-- Design a Power BI retention intelligence dashboard.
-- Document methodology, limitations, and findings.
+The modeling dataset contains **18 original predictors** plus a binary churn label and customer identifier. The model was not trained to predict a future time window; the data is an end-of-quarter snapshot and feature availability before churn is not independently established.
 
-## 3. Technology Stack
-
-| Technology | Purpose |
-|---|---|
-| SQL Server 2019 | Data storage, transformation, and validation |
-| Python 3.14 | Data ingestion, analysis, and planned modeling |
-| Pandas/NumPy | Data analysis |
-| Scikit-learn | Model preprocessing, training, and evaluation (planned) |
-| Matplotlib/Seaborn | Data visualization |
-| Power BI | Retention intelligence dashboard (planned) |
-| Git/GitHub | Version control and documentation |
-
-## 4. Dataset
-
-**Source:** Maven Analytics - Telecom Customer Churn
-
-The source data contains:
-
-- 7,043 customer records with 38 attributes.
-- 1,671 ZIP code population reference records.
-- 40 data dictionary entries.
-
-Original customer status distribution:
-
-| Status | Customers |
-|---|---:|
-| Stayed | 4,720 |
-| Churned | 1,869 |
-| Joined | 454 |
-
-**Initial modeling population:** 6,589 customers with `Stayed` (label `0`) or `Churned` (label `1`) status; the 454 `Joined` customers are excluded for the initial binary classification experiment. This is a documented experimental choice, not a universal rule for churn modeling.
-
-The original CSV (Comma-Separated Values) files are not included in this repository and must be downloaded separately from Maven Analytics.
-
-## 5. Project Architecture
+## Architecture
 
 ```text
-Maven Analytics CSV files
-          |
-          v
-Python ingestion and source validation
-          |
-          v
-SQL Server - stg (raw staging)
-          |
-          v
-SQL Server - core (typed, validated data)
-          |
-          v
-Target profiling and feature audit
-          |
-          v
-SQL Server - ml.ChurnModelingDataset
-(6,589 records; 18 candidate features + ID + target)
-          |
-          v
-Python preprocessing and model evaluation [planned]
-          |
-          v
-Reporting layer and Power BI dashboard [planned]
+Maven Analytics CSV data (local only)
+             |
+             v
+   Python ingestion and QA
+             |
+             v
+   SQL Server: stg -> core -> ml
+             |
+             v
+   Python: EDA and ML experiments
+             |
+             v
+    Frozen Random Forest evaluation
+             |
+             v
+   Python reporting payload validation
+             |
+             v
+ SQL Server: reporting (4 related tables)
+             |
+             v
+ Power BI: semantic model and dashboard (next phase)
 ```
 
-The staging, typed core, and initial ML dataset layers have been created and validated. Model training and reporting are not yet implemented.
+## Model evaluation
 
-## 6. Project Structure
+DummyClassifier, Logistic Regression, and Random Forest were compared with stratified cross-validation. Hyperparameters were selected with grid search; decision thresholds were tuned with training-only cross-validation. Nested cross-validation was used to assess the selection procedure. Random Forest was chosen **before** the final held-out evaluation.
 
-- `data/` - Local source and processed datasets (excluded from Git).
-- `docs/` - Technical documentation and validation reports.
-- `notebooks/` - Exploratory analysis and future model experiments.
-- `powerbi/` - Power BI dashboard assets (planned).
-- `reports/` - Analytical reports and findings (planned).
-- `sql/` - Database setup, data profiling, transformation, and validation scripts.
-- `src/` - Python ingestion, validation, and future ML code.
-- `requirements.txt` - Python environment dependencies.
+**Final model:** Random Forest, 200 trees, `max_depth=8`, `min_samples_leaf=5`, `class_weight=None`, decision threshold **0.40**. No additional probability recalibration was applied.
 
-## 7. Completed Work
+| Held-out test metric | Value |
+|---|---:|
+| Accuracy | 0.8141 |
+| Precision | 0.6503 |
+| Recall | 0.7460 |
+| F1-score | 0.6949 |
+| ROC-AUC | 0.8777 |
+| Average Precision | 0.7313 |
+| Brier Score | 0.1268 |
+| Log Loss | 0.3939 |
 
-### Staging Data Engineering
+Confusion matrix: **TN 794, FP 150, FN 95, TP 279** (1,318 test records). These are historical **test-set** results, not production alerts or scores for every customer.
 
-- Created `CustomerChurnDB` and the `stg`, `core`, `ml`, and `reporting` schemas.
-- Loaded three Maven Analytics CSV datasets into staging using Python.
-- Verified identifiers, status categories, ZIP code relationships, and structural missing values.
-- Compared complete CSV records against staging records.
+### Interpretation limits
 
-**Result:** All three staging datasets passed the implemented source-to-staging validation checks.
+Training permutation importance ranked `contract` first (mean Average Precision decrease **0.2834**). In the **training population only**, observed churn rates were **51.93%** (Month-to-Month), **11.05%** (One Year), and **2.78%** (Two Year). These are historical associations and measures of model reliance, **not causal effects** or evidence of successful retention interventions.
 
-### Exploratory Data Analysis
+## SQL Reporting integration
 
-- Inspected the dataset and official data dictionary.
-- Investigated missing values and class distribution.
-- Identified direct outcome leakage and temporal availability concerns.
+`reporting.ModelRuns` identifies the frozen run and test metrics; three tables refer to it through `ModelRunID`:
 
-### Core Data Preparation and Validation
+| Table | Records | Scope |
+|---|---:|---|
+| `reporting.ModelRuns` | 1 | Frozen model and held-out test metrics |
+| `reporting.ModelTestPredictions` | 1,318 | Held-out Testing only |
+| `reporting.FeatureImportance` | 18 | Training-only permutation importance |
+| `reporting.ContractChurnSummary` | 3 | Training-only historical category summaries |
 
-- Profiled 14 numeric customer fields, five integer fields (including ZIP population), and ten decimal fields.
-- Investigated 120 records with negative monthly charges and retained the original values pending a verified business explanation.
-- Created and loaded `core.CustomerChurn` (7,043 rows; 38 columns) and `core.ZipCodePopulation` (1,671 rows; 2 columns).
-- Detected zero differences in the implemented bidirectional staging-to-core comparisons.
-- Preserved expected structural missing values and source status categories.
+The loader is transactional, validates source IDs and labels, and treats the `RunKey` as immutable: repeating the same payload returns `ALREADY_LOADED` without duplicates. `sql/14_validate_reporting_data.sql` recomputes the saved results and passed **42 of 42 checks** with zero failures. It verified all eight stored performance metrics to the displayed ten-decimal precision.
 
-**Result:** The typed core layer was built and validated against staging.
+## Reproduce the project locally
 
-### Target Definition and Feature Audit
+**Requirements:** Python (project developed with 3.14), SQL Server 2019, ODBC Driver 17, an appropriate SQLAlchemy/pyodbc environment, and the packages specified in `requirements.txt`. A working local SQL Server connection is required; adapt the notebook's local connection settings to your own environment without publishing secrets.
 
-- Proposed a binary retrospective classification task: `Stayed = 0`, `Churned = 1`.
-- Validated 6,589 eligible customers with unique identifiers and valid labels.
-- Examined observed churn rates by contract type: Month-to-Month 51.69%, One Year 10.88%, and Two Year 2.58% within the eligible sample. These are descriptive associations, not causal effects.
-- Audited all 38 customer fields for role, missingness, cardinality, and information availability.
-- Excluded customer identifier as a predictor, as well as direct post-outcome variables `churn_reason` and `churn_category`.
-- Withheld cumulative financial and other temporally ambiguous fields from the initial restricted feature set.
+1. Clone the repository, prepare a virtual environment, and install `requirements.txt`.
+2. Obtain the Maven Analytics data separately and place the source files in the Git-ignored `data/raw/` directory.
+3. Follow the numbered SQL scripts from `sql/01_create_database.sql` through `sql/12_validate_ml_dataset.sql`, including ingestion through `src/load_staging_data.py` and staging QA with `src/validate_staging_data.py` at the appropriate stages.
+4. Review `notebooks/00_environment_test.ipynb`, `01_exploratory_data_analysis.ipynb`, and run `02_ml_data_preparation.ipynb`, then `03_model_optimization.ipynb` from a clean kernel.
+5. Run `sql/13_create_reporting_tables.sql`. The final notebook has a reporting section that automatically validates its in-memory payload with `dry_run=True` and **never writes on Restart → Run All**.
+6. For a **deliberate** initial SQL import, explicitly enable the gated load in Section 14 of `03_model_optimization.ipynb`, execute it, and immediately reset the flag to `False`. The initial historical run has already been loaded in the project development environment; reloading it is unnecessary.
+7. Run `sql/14_validate_reporting_data.sql` and verify **42/42 checks**. Do not include database files or customer-level exports in Git.
 
-### Initial Machine Learning Dataset
+The reporting loader consumes in-memory notebook DataFrames; model serialization, scheduled scoring, prospective validation, and production deployment have **not** been implemented.
 
-- Created `ml.ChurnModelingDataset` with **6,589 records and 20 columns**: 18 candidate features, `customer_id` for traceability, and `churn_label` as the target.
-- Verified 4,720 `Stayed` (label `0`) and 1,869 `Churned` (label `1`) records.
-- Confirmed zero invalid or missing labels, zero differences in the implemented bidirectional core-to-ML comparisons, and zero excluded columns detected.
-- Preserved structural missingness: 1,344 missing `internet_type` values and 644 missing `multiple_lines` values; no service-availability inconsistencies were detected in the implemented checks.
+## Repository structure
 
-**Result:** The initial ML dataset is assembled and validated for **retrospective experimentation**. It has not yet been preprocessed, split into training/test sets, or used to train a model.
+```text
+data/       Local source files (excluded from Git)
+docs/       Data engineering, ML and reporting documentation
+notebooks/  EDA, modeling, and guarded SQL reporting integration
+powerbi/    Power BI deliverables (next phase)
+reports/    Future aggregate reporting artifacts
+sql/        Schema creation, transformation and QA scripts
+src/        Ingestion, validation and reporting loader scripts
+```
 
-## 8. Machine Learning Methodology
+## Technical documentation
 
-The next modeling steps are:
+- [Staging data validation](docs/01_staging_validation.md)
+- [Core data validation](docs/02_core_data_validation.md)
+- [ML feature audit](docs/03_ml_feature_audit.md)
+- [ML dataset validation](docs/04_ml_dataset_validation.md)
+- [Model training and evaluation](docs/05_model_training_evaluation.md)
+- [SQL reporting integration](docs/06_reporting_integration.md)
 
-1. Define the retrospective evaluation protocol and retain a held-out test set (records reserved for evaluating the trained model).
-2. Separate identifiers, candidate features, and the target.
-3. Fit preprocessing transformations (such as missing-value handling and category encoding) using training data only.
-4. Establish simple baseline classifiers (reference models used to judge whether more complex approaches add value).
-5. Train and compare selected machine learning algorithms.
-6. Evaluate precision (how many predicted churn cases were correct), recall (how many actual churn cases were detected), F1-score (the harmonic mean balancing precision and recall), ROC-AUC (Receiver Operating Characteristic - Area Under the Curve; how well scores distinguish churned from stayed customers across decision thresholds), and PR-AUC (Precision-Recall Area Under the Curve; how precision and recall trade off across thresholds), as appropriate.
+## Next phase: Power BI
 
-7. Interpret results and report limitations transparently.
+Build a Power BI semantic model with **explicit population scopes**: held-out Testing for classifier quality, Training for feature importance and contract analysis, and appropriately labeled full-population historical descriptives if a separate source model is added. The reporting tables alone do not contain predictions for all 6,589 modeled customers.
 
-**Evaluation metric glossary**
+## Author
 
-| Metric | Full name | What it measures |
-|---|---|---|
-| Precision | Precision (positive predictive value) | Of all customers predicted as churned, the proportion who actually churned. |
-| Recall | Recall (sensitivity or true positive rate) | Of all customers who actually churned, the proportion the model detected. |
-| F1-score | F1 score (harmonic mean of precision and recall) | A combined score that falls when either precision or recall is low. |
-| ROC-AUC | Receiver Operating Characteristic - Area Under the Curve | The model's ability to rank churned customers above stayed customers across decision thresholds. |
-| PR-AUC | Precision-Recall Area Under the Curve | Overall precision-versus-recall performance across decision thresholds; useful when focusing on churn detection. |
-
-**AUC** means **Area Under the Curve**: a single number that summarizes the area beneath a plotted performance curve. The interpretation depends on the curve (ROC or Precision-Recall). These metrics will be reported only after models have been trained and evaluated.
-
-**Important limitation:** The source is a historical end-of-quarter customer snapshot, and no date/time columns are available in the typed customer table. Selected service and commercial attributes may have changed during the outcome period. Excluding direct post-outcome fields does **not** prove the remaining features were available before churn.
-
-Therefore, model performance must be reported as **retrospective classification**, not validated prospective churn prediction. A future forecasting claim would require appropriately timestamped historical features and temporal evaluation.
-
-## 9. Reproducibility
-
-The project was developed on Windows using Python 3.14, SQL Server 2019, and ODBC Driver 17 for SQL Server.
-
-To reproduce the implemented data pipeline in a fresh environment:
-
-1. Clone the repository and create a Python virtual environment.
-2. Install dependencies from `requirements.txt`.
-3. Download the Maven Analytics source CSV files and place them in `data/raw/`.
-4. Configure a local SQL Server instance and Windows Authentication.
-5. Run `sql/01_create_database.sql`, `sql/02_create_schemas.sql`, and `sql/03_create_staging_tables.sql` in order.
-6. Run `python src/load_staging_data.py`.
-7. Run `sql/04_validate_staging_data.sql` and `python src/validate_staging_data.py`.
-8. Run `sql/05_profile_numeric_fields.sql` to audit numeric types and exceptions.
-9. Run `sql/06_create_core_tables.sql`.
-10. Run `sql/07_load_core_data.sql` **once**, with empty core target tables.
-11. Run `sql/08_validate_core_data.sql`.
-12. Run `sql/09_profile_ml_target.sql` and `sql/10_audit_ml_features.sql`.
-13. Run `sql/11_build_ml_dataset.sql` **once**, with an empty/nonexistent ML target table as required by the script.
-14. Run `sql/12_validate_ml_dataset.sql`.
-
-The Python ingestion scripts currently use a local SQL Server connection with Windows Authentication; adjust the connection configuration for your environment. Loading scripts intentionally reject duplicate loads. Do not clear tables merely to rerun read-only validation queries.
-
-## 10. Technical Documentation
-
-- [Staging Data Validation Report](docs/01_staging_validation.md)
-- [Core Data Layer Validation Report](docs/02_core_data_validation.md)
-- [Machine Learning Feature Audit](docs/03_ml_feature_audit.md)
-- [ML Dataset Validation Report](docs/04_ml_dataset_validation.md)
-
-## 11. Project Status
-
-**Current stage:** Data Preparation & Feature Engineering — initial ML dataset completed and validated.
-
-**Completed:** Staging ingestion, typed core data, target profiling, feature audit, and initial restricted ML dataset construction with cross-layer validation.
-
-**Next:** Python-based data preparation, train/test split (separating training data from unseen evaluation data), leakage-aware preprocessing, baseline classifiers, and retrospective evaluation.
-
-Model results and the Power BI dashboard will be added as development progresses.
-
-## 12. Author
-
-**Cristoferal**
-
-Business Intelligence professional with a background in Computer Engineering and a growing focus on Data Science, Machine Learning, and Predictive Analytics.
-
-This project reflects an interest in developing end-to-end analytical solutions that combine data engineering, machine learning, and business intelligence to address real-world business challenges.
+**Cristoferal** — Business Intelligence professional building expertise in Data Science and Machine Learning.
