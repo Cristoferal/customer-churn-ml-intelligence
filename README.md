@@ -93,6 +93,34 @@ The editable Power BI Project (`.pbip`) is stored under [`powerbi/`](powerbi/). 
 | **03. Retention Intelligence** | 5,271 training customers | Training-set permutation importance and descriptive churn rates by contract type |
 | **04. Methodology & Definitions** | Methodological reference | Data-scope definitions, model settings, terminology, and limitations |
 
+### Dashboard screenshots
+
+The following screenshots show the four report pages with the full, unfiltered populations where applicable. The editable and interactive report is available in the [`powerbi/`](powerbi/) directory.
+
+#### 01. Customer Overview
+
+Historical customer counts, churn rates, and segmentation by contract, internet type, and payment method.
+
+![Power BI — Customer Overview](reports/Figures/01_customer_overview.PNG)
+
+#### 02. ML Performance
+
+Held-out test performance, confusion matrix, classification outcomes, churn-score distribution, and customer-level evaluation details.
+
+![Power BI — ML Performance](reports/Figures/02_ml_performance.PNG)
+
+#### 03. Retention Intelligence
+
+Training-only feature importance and historical contract churn patterns. These associations are not evidence of causal retention effects.
+
+![Power BI — Retention Intelligence](reports/Figures/03_retention_intelligence.PNG)
+
+#### 04. Methodology & Definitions
+
+Model scope, evaluation terminology, experimental configuration, and limitations of retrospective classification.
+
+![Power BI — Methodology and Definitions](reports/Figures/04_methodology_definitions.PNG)
+
 The report uses `ml.ChurnModelingDataset` for historical descriptive analysis and the four `reporting` tables for the frozen model run, held-out evaluation, and training-only interpretations. The Power BI semantic model also includes presentation-oriented labels, such as **No Internet Service** for records with no internet service (1,344 source customers, verified in SQL Server). This label does **not** change the 18 model predictors or retrain the classifier.
 
 The interactive slicers on pages 01 and 02 filter the displayed customer populations. Segment-level test metrics therefore describe **filtered subsets of the original holdout**, not a new independent evaluation or a new model. The overall population labels refer to totals **before filters**. No prospective scoring, model deployment, or live intervention system is implemented.
@@ -127,7 +155,7 @@ data/       Local source files (excluded from Git)
 docs/       Data engineering, ML and reporting documentation
 notebooks/  EDA, modeling, and guarded SQL reporting integration
 powerbi/    Editable PBIP/PBIR dashboard and semantic model
-reports/    Future aggregate reporting artifacts
+reports/    Technical and executive reports; dashboard screenshots in Figures/
 sql/        Schema creation, transformation and QA scripts
 src/        Ingestion, validation and reporting loader scripts
 ```
@@ -140,6 +168,11 @@ src/        Ingestion, validation and reporting loader scripts
 - [ML dataset validation](docs/04_ml_dataset_validation.md)
 - [Model training and evaluation](docs/05_model_training_evaluation.md)
 - [SQL reporting integration](docs/06_reporting_integration.md)
+
+## Final reports
+
+- [Technical model evaluation report](reports/model_evaluation_report.md)
+- [Executive summary](reports/executive_summary.md)
 
 ## Project status and release checks
 
