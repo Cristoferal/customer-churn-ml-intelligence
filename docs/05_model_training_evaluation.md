@@ -260,15 +260,17 @@ The reviewed optimization notebook includes a final audit checkpoint validating 
 
 The SQL Server connection is configured for a local development environment. Do not commit credentials, raw customer records, local machine paths, or private connection information to the public repository. Raw dataset files and local Python environments should remain covered by `.gitignore`.
 
-### Reporting-layer plan
+### Downstream SQL reporting integration
 
-Before building Power BI, export validated, clearly scoped reporting tables that distinguish:
+After model selection and the final held-out test evaluation, validated reporting artifacts were persisted to SQL Server and used in the completed Power BI report. The following distinct population scopes were preserved:
 
 - **Model metadata and evaluation metrics:** one record for the frozen model run and its held-out performance.
 - **Held-out evaluation rows:** 1,318 records with actual labels, predictions, and scores, explicitly marked as test-set evaluations.
 - **Training-only interpretation:** feature importance and historical contract summaries, with their population and methodology recorded.
 
-If customer-level scores are later generated for the full historical population, their derivation and evaluation status must be separately defined. **Full-population fitted scores must not be presented as independent test predictions.** No model persistence or SQL reporting export was completed as part of this document.
+The SQL reporting integration was subsequently completed and independently validated (**42/42** checks) as documented in [`06_reporting_integration.md`](06_reporting_integration.md). The four-page Power BI report now uses the historical modeling source, the frozen model metadata, the 1,318 held-out test predictions, and training-only interpretations in distinct views. The notebook itself does not serialize a deployable model or implement ongoing scoring.
+
+If customer-level scores are later generated for the full historical population, their derivation and evaluation status must be separately defined. **Full-population fitted scores must not be presented as independent test predictions.**
 
 ## 12. Limitations and Responsible Interpretation
 
@@ -280,10 +282,10 @@ If customer-level scores are later generated for the full historical population,
 6. **Interpretation is not causation:** Model reliance and historical category differences do not establish intervention effects or business ROI.
 7. **Dataset coverage:** Results apply to the eligible Stayed/Churned records and the 18 selected features; the Joined group and excluded variables are outside the model's scope.
 
-## 13. Conclusion and Next Stage
+## 13. Conclusion and Downstream Implementation
 
 The experiment produced a reproducible **retrospective churn-classification workflow**, with a fixed Random Forest classifier and a single held-out test evaluation. Its held-out performance was **F1 = 0.6949**, **Recall = 0.7460**, **Average Precision = 0.7313**, and **ROC-AUC = 0.8777** at a **0.40** classification threshold.
 
 The most prominent training-based interpretation was the model's reliance on `contract`, supported descriptively by sharply different historical churn rates across contract categories. This remains an observational finding and is not a validated prediction of future customer behavior.
 
-**Next stage:** Validate the reporting data contract and persist properly labeled model and evaluation artifacts to SQL Server. Only after that integration is complete should Power BI development begin.
+**Completed downstream work:** The reporting contract and persisted SQL artifacts passed 42 independent SQL validation checks. The Power BI dashboard was then completed with separate views for historical population analysis, held-out test evaluation, training-only feature importance and contract patterns, and methodological definitions. These reporting additions do not establish prospective prediction performance. Repository release and configuration review remain separate final steps.

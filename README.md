@@ -2,11 +2,11 @@
 
 An end-to-end **retrospective** customer churn classification and business intelligence project using SQL Server, Python, scikit-learn, and Power BI.
 
-> **Project status:** Data engineering, ML evaluation, and SQL reporting integration are complete and validated. Power BI development is the next phase. The model is **not** a prospectively validated churn forecasting system.
+> **Project status:** Data engineering, ML evaluation, SQL reporting integration, and the four-page Power BI dashboard have been completed. The model is **not** a prospectively validated churn forecasting system.
 
 ## Project overview
 
-This portfolio project demonstrates an auditable analytical workflow: validated source ingestion, feature assessment, stratified model evaluation, threshold optimization, data-quality controls, and reporting-ready SQL tables. The historical data comes from the **Maven Analytics Telecom Customer Churn** dataset. Customer-level data and local credentials are not included in the repository.
+This portfolio project demonstrates an auditable analytical workflow: validated source ingestion, feature assessment, stratified model evaluation, threshold optimization, data-quality controls, SQL reporting tables, and an interactive Power BI dashboard. The historical data comes from the **Maven Analytics Telecom Customer Churn** dataset. Raw customer-level data, local credentials, and cache files must remain outside the public repository; the model and report definitions should be audited before publication.
 
 ## Source dataset and modeling scope
 
@@ -43,7 +43,7 @@ Maven Analytics CSV data (local only)
  SQL Server: reporting (4 related tables)
              |
              v
- Power BI: semantic model and dashboard (next phase)
+ Power BI: semantic model and four-page report
 ```
 
 ## Model evaluation
@@ -82,6 +82,30 @@ Training permutation importance ranked `contract` first (mean Average Precision 
 
 The loader is transactional, validates source IDs and labels, and treats the `RunKey` as immutable: repeating the same payload returns `ALREADY_LOADED` without duplicates. `sql/14_validate_reporting_data.sql` recomputes the saved results and passed **42 of 42 checks** with zero failures. It verified all eight stored performance metrics to the displayed ten-decimal precision.
 
+## Power BI dashboard
+
+The editable Power BI Project (`.pbip`) is stored under [`powerbi/`](powerbi/). Its PBIR report definitions and semantic model are versionable source files; the dashboard connects to the local SQL Server dataset and reporting layer rather than embedding public customer-level exports.
+
+| Report page | Population / purpose | Main content |
+|---|---|---|
+| **01. Customer Overview** | All 6,589 eligible historical Stayed/Churned customers | Historical churn KPIs, segment filters, contract/internet/payment breakdowns, and customer mix |
+| **02. ML Performance** | 1,318 held-out test customers, before filters | Accuracy, Precision, Recall, F1, confusion matrix, predicted outcomes, score bands, and test-record detail |
+| **03. Retention Intelligence** | 5,271 training customers | Training-set permutation importance and descriptive churn rates by contract type |
+| **04. Methodology & Definitions** | Methodological reference | Data-scope definitions, model settings, terminology, and limitations |
+
+The report uses `ml.ChurnModelingDataset` for historical descriptive analysis and the four `reporting` tables for the frozen model run, held-out evaluation, and training-only interpretations. The Power BI semantic model also includes presentation-oriented labels, such as **No Internet Service** for records with no internet service (1,344 source customers, verified in SQL Server). This label does **not** change the 18 model predictors or retrain the classifier.
+
+The interactive slicers on pages 01 and 02 filter the displayed customer populations. Segment-level test metrics therefore describe **filtered subsets of the original holdout**, not a new independent evaluation or a new model. The overall population labels refer to totals **before filters**. No prospective scoring, model deployment, or live intervention system is implemented.
+
+### Open the report locally
+
+1. Prepare the local SQL Server database using the reproducibility steps below, including the validated `ml` and `reporting` schemas.
+2. Open `powerbi/Customer_Churn_Retention_Intelligence.pbip` in a compatible Power BI Desktop version.
+3. Configure the Power Query SQL Server connections for your own local environment, if required, and refresh the data.
+4. Confirm the four pages and their expected full-population counts: **6,589** eligible historical customers, **1,318** held-out test records, **18** features, and **5,271** training customers in contract analysis.
+
+The PBIP source is provided for local reproduction. Personal connection settings, database contents, Power BI caches, and binary backups are intentionally excluded from version control.
+
 ## Reproduce the project locally
 
 **Requirements:** Python (project developed with 3.14), SQL Server 2019, ODBC Driver 17, an appropriate SQLAlchemy/pyodbc environment, and the packages specified in `requirements.txt`. A working local SQL Server connection is required; adapt the notebook's local connection settings to your own environment without publishing secrets.
@@ -102,7 +126,7 @@ The reporting loader consumes in-memory notebook DataFrames; model serialization
 data/       Local source files (excluded from Git)
 docs/       Data engineering, ML and reporting documentation
 notebooks/  EDA, modeling, and guarded SQL reporting integration
-powerbi/    Power BI deliverables (next phase)
+powerbi/    Editable PBIP/PBIR dashboard and semantic model
 reports/    Future aggregate reporting artifacts
 sql/        Schema creation, transformation and QA scripts
 src/        Ingestion, validation and reporting loader scripts
@@ -117,9 +141,11 @@ src/        Ingestion, validation and reporting loader scripts
 - [Model training and evaluation](docs/05_model_training_evaluation.md)
 - [SQL reporting integration](docs/06_reporting_integration.md)
 
-## Next phase: Power BI
+## Project status and release checks
 
-Build a Power BI semantic model with **explicit population scopes**: held-out Testing for classifier quality, Training for feature importance and contract analysis, and appropriately labeled full-population historical descriptives if a separate source model is added. The reporting tables alone do not contain predictions for all 6,589 modeled customers.
+The Power BI dashboard is implemented and has been opened and reviewed in Power BI Desktop. The reporting tables alone do not contain predictions for all 6,589 modeled customers: customer-level **model scores** are stored only for the 1,318 held-out test records, while the historical overview uses a separate modeling-source table.
+
+Before a public release, verify the saved PBIP/PBIR/TMSL definitions for environment-specific connection metadata, confirm the repository ignore rules, and review notebook outputs for customer-level or local-machine details. These are release checks, not additional model training. The project remains a **retrospective analytics demonstration**, not a live churn-risk or retention-decision system.
 
 ## Author
 

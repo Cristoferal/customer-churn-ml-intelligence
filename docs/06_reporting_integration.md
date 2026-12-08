@@ -5,7 +5,7 @@
 **Database:** `CustomerChurnDB` (SQL Server)  
 **Implementation:** `sql/13_create_reporting_tables.sql`, `src/load_reporting_data.py`  
 **Validation:** `sql/14_validate_reporting_data.sql`  
-**Status:** Initial reporting run loaded and independently validated (42/42 checks passed)  
+**Status:** Initial reporting run loaded and independently validated (42/42 checks passed); Power BI reporting implemented
 **Scope:** Retrospective customer-churn classification and held-out test evaluation
 
 ## 1. Executive Summary
@@ -168,14 +168,29 @@ The contract differences are observational and do **not** establish causality or
 
 ## 7. Reporting Contract for Power BI
 
-The SQL tables support a Power BI model linked by `ModelRunID`. The semantic model must respect the **grain and population** of each table:
+The SQL tables support a Power BI model linked by `ModelRunID`. The implemented semantic model preserves the **grain and population** of each table:
 
 - **Model performance page:** Use `ModelRuns` and `ModelTestPredictions` to present the frozen run, evaluation metrics, and confusion matrix. Label all figures **Held-Out Test (n=1,318)**.
 - **Model interpretation page:** Use `FeatureImportance`, explicitly labeled **Training-based permutation importance (n=5,271)**.
 - **Historical contract analysis:** Use `ContractChurnSummary`, explicitly labeled **Training population (n=5,271)**.
-- **General historical customer analysis:** A separate, clearly scoped use of the already validated source (`core.CustomerChurn` or `ml.ChurnModelingDataset`) may be designed for segment-level descriptives. The four reporting tables **alone** do not contain comprehensive customer service-level descriptive counts for the full eligible population.
+- **General historical customer analysis:** The report uses the validated `ml.ChurnModelingDataset` source for descriptive analysis of the 6,589 eligible historical customers. The four reporting tables **alone** do not contain comprehensive customer service-level descriptive counts for the full eligible population.
 
 **Do not:** treat test-only predictions as predictions for all eligible customers; merge training rates with test metrics into a single unlabeled denominator; interpret 0.40 as a calibrated future-risk probability; or infer that feature associations measure causal retention effects.
+
+### 7.1. Implemented Power BI report
+
+The versioned Power BI Project is stored in `powerbi/Customer_Churn_Retention_Intelligence.pbip`, with separate report and semantic-model definition folders. The four report pages are:
+
+| Page | Purpose | Population |
+|---|---|---|
+| **01. Customer Overview** | Descriptive churn analysis by contract, internet type, and payment method | Historical eligible customers (n=6,589 before filters) |
+| **02. ML Performance** | Test KPIs, confusion matrix, outcome breakdown, score distribution, and test records | Held-out test customers (n=1,318 before filters) |
+| **03. Retention Intelligence** | Permutation feature importance and historical training contract patterns | Training customers (n=5,271) |
+| **04. Methodology & Definitions** | Glossary, experiment scope, model settings, and limitations | Reference-only |
+
+The report uses single-direction relationships for descriptive segment filters and includes display labels, including **No Internet Service** for missing `internet_type` when `internet_service = 'No'`. A SQL query verified that all **1,344** eligible records with missing `internet_type` had `internet_service = 'No'`. This is a presentation change, not a feature transformation in the trained model.
+
+Interactive filters may change the **displayed segment counts and segment-level test metrics**; they do not alter the fixed model, the 0.40 threshold, or the source test population. Static population context in the report refers to totals **before filtering**. The project was opened in Power BI Desktop and the main dashboard pages and this category-label change were visually checked; this is not a substitute for a full automated DAX regression test.
 
 Customer-level outputs and raw source datasets should not be published as public GitHub artifacts. Public documentation should use aggregate statistics, code, and suitably anonymized or illustrative dashboard screenshots.
 
@@ -190,12 +205,13 @@ Customer-level outputs and raw source datasets should not be published as public
 - [x] SQL verification returned 1, 1,318, 18, and 3 rows.
 - [x] All 42 reporting validations passed; no failures.
 - [x] Eight stored evaluation metrics reconciled with SQL calculations.
-- [ ] Final review of the project-wide reporting reproduction steps and version-control changes.
-- [ ] Commit the reporting scripts, model notebook, and technical documentation to GitHub.
-- [ ] Begin Power BI development once the reporting release is complete.
+- [x] Four-page Power BI report built and successfully opened from the project folder.
+- [x] Historical Internet Type display categories reconciled with SQL Server (1,344 No Internet Service records).
+- [ ] Final review of the Power BI semantic-model connection metadata, reproducibility steps, and repository contents.
+- [ ] Commit and publish the reviewed SQL, Python, notebook, documentation, and Power BI source files to GitHub.
 
-## 9. Limitations and Next Stage
+## 9. Limitations and Release Status
 
 The pipeline's scope remains **retrospective**. The underlying snapshot does not establish whether every predictor was available before churn; no time-based holdout, prospective scoring, intervention evaluation, model-monitoring service, or live retraining pipeline has been verified. The stored test scores are useful as an **evaluation artifact**, not as a deployed churn-alert feed.
 
-The next milestone is a reproducibility and version-control review, followed by a Power BI semantic model that keeps testing metrics and training-only interpretation properly separated.
+The Power BI semantic model and dashboard are implemented with testing and training-only interpretation explicitly separated. Remaining release work consists of examining PBIP/TMSL connection metadata and notebook outputs for public-repository safety, verifying documentation consistency, and committing the reviewed source files. No changes to the frozen model or the 42 validated SQL checks are required by the reporting presentation updates.

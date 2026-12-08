@@ -41,3 +41,18 @@ data/processed/
 *.tmp
 Thumbs.db
 .DS_Store
+
+# =====================================
+# Power BI local cache and binary exports
+# =====================================
+**/.pbi/
+*.pbix
+*.pbit
+*.pbix.bak
+
+# =====================================
+# Local backups and compressed archives
+# =====================================
+*.zip
+*.rar
+*.7z

@@ -1,0 +1,12 @@
+# Power BI Desktop-generated local caches and user-specific settings
+**/.pbi/
+
+# Binary exports and local copies are not version-controlled.
+*.pbix
+*.pbit
+*.pbix.bak
+
+# Local backups or exported project archives
+*.zip
+*.rar
+*.7z

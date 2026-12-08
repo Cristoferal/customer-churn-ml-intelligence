@@ -1,0 +1,11 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/fabric/gitIntegration/platformProperties/2.0.0/schema.json",
+  "metadata": {
+    "type": "SemanticModel",
+    "displayName": "Customer_Churn_Retention_Intelligence"
+  },
+  "config": {
+    "version": "2.0",
+    "logicalId": "29e153dd-a876-4541-a804-6df7e0f296a7"
+  }
+}
